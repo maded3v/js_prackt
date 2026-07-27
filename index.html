@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Локальный список контактов" />
+    <title>Контакты — Личный справочник</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Домашняя страница">
+          <span class="brand-mark">C</span>
+          <span>контакты</span>
+        </a>
+        <div class="header-actions">
+          <button class="button button-ghost" id="openSearchButton" type="button">⌕&nbsp; Найти</button>
+          <button class="button button-danger" id="clearAllButton" type="button">Очистить всё</button>
+          <button class="button button-primary" id="openAddButton" type="button">+ Новый контакт</button>
+        </div>
+      </header>
+
+      <section class="intro" aria-labelledby="pageTitle">
+        <p class="eyebrow">Личный справочник / 2026</p>
+        <h1 id="pageTitle">Люди, с которыми<br /><em>важно быть на связи.</em></h1>
+        <p class="intro-description">Добавляй контакты, быстро находи нужных и храни список прямо в браузере.</p>
+      </section>
+
+      <section class="directory" aria-label="Список контактов">
+        <div class="directory-meta">
+          <p id="contactTotal" aria-live="polite"></p>
+          <div id="alphabet" class="alphabet" aria-label="Фильтр по первой букве"></div>
+        </div>
+        <div id="contactList" class="contact-list"></div>
+      </section>
+    </main>
+
+    <dialog class="modal" id="contactModal" aria-labelledby="contactModalTitle">
+      <form class="modal-card" id="contactForm" novalidate>
+        <div class="modal-heading">
+          <p class="eyebrow" id="formMode">Новый контакт</p>
+          <h2 id="contactModalTitle">Добавим человека</h2>
+          <button class="icon-button" type="button" data-close="contactModal" aria-label="Закрыть">×</button>
+        </div>
+        <input id="contactId" type="hidden" />
+        <label>Имя
+          <input id="nameInput" name="name" type="text" placeholder="Например, Мария Волкова" autocomplete="name" />
+          <span class="field-error" id="nameError"></span>
+        </label>
+        <label>Должность
+          <input id="positionInput" name="position" type="text" placeholder="Например, дизайнер" />
+          <span class="field-error" id="positionError"></span>
+        </label>
+        <label>Телефон
+          <input id="phoneInput" name="phone" type="tel" placeholder="+7 (999) 123-45-67" autocomplete="tel" />
+          <span class="field-error" id="phoneError"></span>
+        </label>
+        <div class="modal-actions">
+          <button class="button button-ghost" type="button" data-close="contactModal">Отмена</button>
+          <button class="button button-primary" type="submit">Сохранить</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="modal" id="searchModal" aria-labelledby="searchModalTitle">
+      <div class="modal-card search-card">
+        <div class="modal-heading">
+          <p class="eyebrow">Быстрый поиск</p>
+          <h2 id="searchModalTitle">Кого ищем?</h2>
+          <button class="icon-button" type="button" data-close="searchModal" aria-label="Закрыть">×</button>
+        </div>
+        <label class="search-field" for="searchInput">⌕
+          <input id="searchInput" type="search" placeholder="Имя, должность или номер" autocomplete="off" />
+        </label>
+        <div id="searchResults" class="search-results" aria-live="polite"></div>
+      </div>
+    </dialog>
+
+    <template id="emptyStateTemplate">
+      <div class="empty-state"><span>∅</span><h2>Здесь пока тихо</h2><p>Добавь первый контакт — и он появится в этом списке.</p></div>
+    </template>
+    <script src="script.js"></script>
+  </body>
+</html>
