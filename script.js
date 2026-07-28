@@ -1,126 +1,264 @@
-const STORAGE_KEY = 'contact-list-contacts';
+const STORAGE_KEY = 'contacts';
 
-// Единственный источник истины: интерфейс всегда отрисовывается из state.
-const state = {
-  contacts: loadContacts(),
-  selectedLetter: 'Все',
-  query: '',
+const store = {
+  contacts: JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'),
+  letter: 'Все',
+  search: ''
 };
 
-const elements = {
-  alphabet: document.querySelector('#alphabet'), contactList: document.querySelector('#contactList'),
-  total: document.querySelector('#contactTotal'), contactModal: document.querySelector('#contactModal'),
-  searchModal: document.querySelector('#searchModal'), contactForm: document.querySelector('#contactForm'),
-  searchInput: document.querySelector('#searchInput'), searchResults: document.querySelector('#searchResults'),
-};
-
+const list = document.querySelector('#contactList');
+const alphabet = document.querySelector('#alphabet');
+const total = document.querySelector('#contactTotal');
+const form = document.querySelector('#contactForm');
+const contactModal = document.querySelector('#contactModal');
+const searchModal = document.querySelector('#searchModal');
+const searchInput = document.querySelector('#searchInput');
+const searchResults = document.querySelector('#searchResults');
 const letters = ['Все', ...'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЭЮЯ'];
-const validators = {
-  name: (value) => /^[А-ЯЁA-Z][А-ЯЁA-Zа-яёa-z\s-]{1,49}$/u.test(value.trim()),
-  position: (value) => /^[А-ЯЁA-Z][А-ЯЁA-Zа-яёa-z\s.-]{1,59}$/u.test(value.trim()),
-  phone: (value) => /^\+?[0-9\s()-.]{10,20}$/.test(value.trim()) && value.replace(/\D/g, '').length >= 10,
-};
 
-function loadContacts() {
-  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
-  catch { return []; }
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(store.contacts));
 }
-function saveContacts() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.contacts)); }
-function firstLetter(contact) { return contact.name.trim().charAt(0).toUpperCase(); }
-function sortedContacts(contacts) { return [...contacts].sort((a, b) => a.name.localeCompare(b.name, 'ru')); }
 
-function render() {
-  renderAlphabet();
-  const contacts = state.selectedLetter === 'Все' ? state.contacts : state.contacts.filter((item) => firstLetter(item) === state.selectedLetter);
-  elements.total.textContent = `Всего контактов: ${state.contacts.length}`;
-  elements.contactList.replaceChildren();
-  if (!contacts.length) {
-    elements.contactList.append(document.querySelector('#emptyStateTemplate').content.cloneNode(true));
-    return;
+function firstLetter(contact) {
+  return contact.name[0].toUpperCase();
+}
+
+function getContactsByLetter() {
+  if (store.letter === 'Все') {
+    return store.contacts;
   }
-  sortedContacts(contacts).forEach((contact) => elements.contactList.append(createContactCard(contact)));
-}
 
-function renderAlphabet() {
-  elements.alphabet.replaceChildren();
-  letters.forEach((letter) => {
-    const count = letter === 'Все' ? state.contacts.length : state.contacts.filter((item) => firstLetter(item) === letter).length;
-    if (letter !== 'Все' && !count) return;
-    const button = document.createElement('button');
-    button.type = 'button'; button.className = `letter-button ${state.selectedLetter === letter ? 'is-active' : ''}`;
-    button.textContent = letter; button.dataset.letter = letter;
-    const badge = document.createElement('small'); badge.textContent = count; button.append(badge);
-    elements.alphabet.append(button);
+  return store.contacts.filter(function (contact) {
+    return firstLetter(contact) === store.letter;
   });
 }
 
-function createContactCard(contact, compact = false) {
-  const card = document.createElement('article'); card.className = compact ? 'contact-card compact' : 'contact-card';
-  const initial = document.createElement('div'); initial.className = 'avatar'; initial.textContent = firstLetter(contact);
-  const info = document.createElement('div'); info.className = 'contact-info';
-  info.innerHTML = `<h2></h2><p></p><a></a>`;
-  info.querySelector('h2').textContent = contact.name; info.querySelector('p').textContent = contact.position;
-  const link = info.querySelector('a'); link.textContent = contact.phone; link.href = `tel:${contact.phone.replace(/[^+\d]/g, '')}`;
-  const actions = document.createElement('div'); actions.className = 'card-actions';
-  actions.innerHTML = `<button class="icon-button" type="button" data-action="edit" data-id="${contact.id}" aria-label="Изменить ${contact.name}">✎</button><button class="icon-button delete" type="button" data-action="delete" data-id="${contact.id}" aria-label="Удалить ${contact.name}">×</button>`;
-  card.append(initial, info, actions); return card;
+function render() {
+  renderAlphabet();
+  renderContacts();
 }
 
-function openContactModal(contact) {
-  clearErrors(); elements.contactForm.reset();
-  document.querySelector('#contactId').value = contact?.id ?? '';
-  document.querySelector('#nameInput').value = contact?.name ?? '';
-  document.querySelector('#positionInput').value = contact?.position ?? '';
-  document.querySelector('#phoneInput').value = contact?.phone ?? '';
-  document.querySelector('#formMode').textContent = contact ? 'Редактирование' : 'Новый контакт';
-  document.querySelector('#contactModalTitle').textContent = contact ? 'Обновим данные' : 'Добавим человека';
-  elements.contactModal.showModal(); document.querySelector('#nameInput').focus();
+function renderAlphabet() {
+  alphabet.innerHTML = '';
+
+  letters.forEach(function (letter) {
+    const count = store.contacts.filter(function (contact) {
+      return letter === 'Все' || firstLetter(contact) === letter;
+    }).length;
+
+    if (letter !== 'Все' && count === 0) {
+      return;
+    }
+
+    const activeClass = letter === store.letter ? ' is-active' : '';
+    alphabet.innerHTML += '<button class="letter-button' + activeClass + '" data-letter="' + letter + '">' + letter + ' (' + count + ')</button>';
+  });
 }
 
-function clearErrors() { ['name', 'position', 'phone'].forEach((field) => document.querySelector(`#${field}Error`).textContent = ''); }
-function validateForm(data) {
-  clearErrors(); let valid = true;
-  const messages = { name: 'Укажи имя: минимум 2 буквы.', position: 'Укажи должность: минимум 2 буквы.', phone: 'Введи телефон: не меньше 10 цифр.' };
-  Object.entries(data).forEach(([field, value]) => { if (!validators[field](value)) { document.querySelector(`#${field}Error`).textContent = messages[field]; valid = false; } });
-  return valid;
+function renderContacts() {
+  const contacts = getContactsByLetter().sort(function (first, second) {
+    return first.name.localeCompare(second.name, 'ru');
+  });
+
+  total.textContent = 'Всего контактов: ' + store.contacts.length;
+  list.innerHTML = '';
+
+  if (contacts.length === 0) {
+    list.append(document.querySelector('#emptyStateTemplate').content.cloneNode(true));
+    return;
+  }
+
+  contacts.forEach(function (contact) {
+    list.append(createCard(contact, false));
+  });
 }
 
-function updateSearch() {
-  const query = state.query.trim().toLowerCase();
-  const found = query ? state.contacts.filter((item) => [item.name, item.position, item.phone].some((value) => value.toLowerCase().includes(query))) : state.contacts;
-  elements.searchResults.replaceChildren();
-  if (!found.length) { elements.searchResults.textContent = 'Ничего не найдено.'; return; }
-  sortedContacts(found).forEach((contact) => elements.searchResults.append(createContactCard(contact, true)));
+function createCard(contact, compact) {
+  const card = document.createElement('article');
+  card.className = compact ? 'contact-card compact' : 'contact-card';
+  card.innerHTML =
+    '<div class="avatar"></div>' +
+    '<div class="contact-info"><h2></h2><p></p><a></a></div>' +
+    '<div class="card-actions">' +
+      '<button class="icon-button" type="button" data-action="edit" data-id="' + contact.id + '">✎</button>' +
+      '<button class="icon-button delete" type="button" data-action="delete" data-id="' + contact.id + '">×</button>' +
+    '</div>';
+
+  card.querySelector('.avatar').textContent = firstLetter(contact);
+  card.querySelector('h2').textContent = contact.name;
+  card.querySelector('p').textContent = contact.position;
+  card.querySelector('a').textContent = contact.phone;
+  card.querySelector('a').href = 'tel:' + contact.phone.replace(/[^+\d]/g, '');
+
+  return card;
+}
+
+function clearErrors() {
+  document.querySelector('#nameError').textContent = '';
+  document.querySelector('#positionError').textContent = '';
+  document.querySelector('#phoneError').textContent = '';
+}
+
+function openForm(contact) {
+  clearErrors();
+  form.reset();
+
+  if (contact) {
+    document.querySelector('#contactId').value = contact.id;
+    document.querySelector('#nameInput').value = contact.name;
+    document.querySelector('#positionInput').value = contact.position;
+    document.querySelector('#phoneInput').value = contact.phone;
+    document.querySelector('#formMode').textContent = 'Редактирование';
+    document.querySelector('#contactModalTitle').textContent = 'Изменить контакт';
+  } else {
+    document.querySelector('#contactId').value = '';
+    document.querySelector('#formMode').textContent = 'Новый контакт';
+    document.querySelector('#contactModalTitle').textContent = 'Добавить контакт';
+  }
+
+  contactModal.showModal();
+}
+
+function validate(contact) {
+  const nameOk = /^[А-ЯЁA-Z][А-ЯЁA-Zа-яёa-z\s-]{1,49}$/u.test(contact.name);
+  const positionOk = /^[А-ЯЁA-Z][А-ЯЁA-Zа-яёa-z\s.-]{1,59}$/u.test(contact.position);
+  const phoneOk = /^[+0-9\s()-.]{10,20}$/.test(contact.phone) && contact.phone.replace(/\D/g, '').length >= 10;
+
+  clearErrors();
+
+  if (!nameOk) document.querySelector('#nameError').textContent = 'Введите имя: минимум 2 буквы.';
+  if (!positionOk) document.querySelector('#positionError').textContent = 'Введите должность: минимум 2 буквы.';
+  if (!phoneOk) document.querySelector('#phoneError').textContent = 'Введите телефон: минимум 10 цифр.';
+
+  return nameOk && positionOk && phoneOk;
 }
 
 function deleteContact(id) {
-  const contact = state.contacts.find((item) => item.id === id);
-  if (contact && confirm(`Удалить контакт «${contact.name}»?`)) {
-    state.contacts = state.contacts.filter((item) => item.id !== id); saveContacts(); render(); updateSearch();
+  const contact = store.contacts.find(function (item) {
+    return item.id === id;
+  });
+
+  if (!contact || !confirm('Удалить контакт «' + contact.name + '»?')) {
+    return;
   }
+
+  store.contacts = store.contacts.filter(function (item) {
+    return item.id !== id;
+  });
+
+  save();
+  render();
+  renderSearch();
 }
 
-document.querySelector('#openAddButton').addEventListener('click', () => openContactModal());
-document.querySelector('#openSearchButton').addEventListener('click', () => { elements.searchModal.showModal(); elements.searchInput.focus(); updateSearch(); });
-document.querySelector('#clearAllButton').addEventListener('click', () => {
-  if (state.contacts.length && confirm('Удалить все контакты без возможности восстановления?')) { state.contacts = []; saveContacts(); render(); }
+function renderSearch() {
+  const text = store.search.toLowerCase().trim();
+  const contacts = store.contacts.filter(function (contact) {
+    return contact.name.toLowerCase().includes(text) ||
+      contact.position.toLowerCase().includes(text) ||
+      contact.phone.includes(text);
+  });
+
+  searchResults.innerHTML = '';
+
+  if (contacts.length === 0) {
+    searchResults.textContent = 'Ничего не найдено.';
+    return;
+  }
+
+  contacts.forEach(function (contact) {
+    searchResults.append(createCard(contact, true));
+  });
+}
+
+document.querySelector('#openAddButton').addEventListener('click', function () {
+  openForm();
 });
-elements.alphabet.addEventListener('click', (event) => { const button = event.target.closest('[data-letter]'); if (button) { state.selectedLetter = button.dataset.letter; render(); } });
-elements.contactForm.addEventListener('submit', (event) => {
-  event.preventDefault(); const form = new FormData(elements.contactForm);
-  const data = { name: form.get('name').trim(), position: form.get('position').trim(), phone: form.get('phone').trim() };
-  if (!validateForm(data)) return;
+
+document.querySelector('#openSearchButton').addEventListener('click', function () {
+  store.search = '';
+  searchInput.value = '';
+  searchModal.showModal();
+  renderSearch();
+  searchInput.focus();
+});
+
+document.querySelector('#clearAllButton').addEventListener('click', function () {
+  if (store.contacts.length && confirm('Удалить все контакты?')) {
+    store.contacts = [];
+    save();
+    render();
+  }
+});
+
+alphabet.addEventListener('click', function (event) {
+  const button = event.target.closest('[data-letter]');
+
+  if (button) {
+    store.letter = button.dataset.letter;
+    render();
+  }
+});
+
+form.addEventListener('submit', function (event) {
+  event.preventDefault();
+
   const id = document.querySelector('#contactId').value;
-  if (id) state.contacts = state.contacts.map((item) => item.id === id ? { ...item, ...data } : item);
-  else state.contacts.push({ id: crypto.randomUUID(), ...data });
-  saveContacts(); render(); updateSearch(); elements.contactModal.close();
+  const contact = {
+    name: document.querySelector('#nameInput').value.trim(),
+    position: document.querySelector('#positionInput').value.trim(),
+    phone: document.querySelector('#phoneInput').value.trim()
+  };
+
+  if (!validate(contact)) {
+    return;
+  }
+
+  if (id) {
+    store.contacts = store.contacts.map(function (item) {
+      return item.id === id ? { id: id, ...contact } : item;
+    });
+  } else {
+    contact.id = Date.now().toString();
+    store.contacts.push(contact);
+  }
+
+  save();
+  render();
+  renderSearch();
+  contactModal.close();
 });
-elements.searchInput.addEventListener('input', (event) => { state.query = event.target.value; updateSearch(); });
-document.addEventListener('click', (event) => {
-  const close = event.target.closest('[data-close]'); if (close) document.querySelector(`#${close.dataset.close}`).close();
-  const action = event.target.closest('[data-action]'); if (!action) return;
-  const contact = state.contacts.find((item) => item.id === action.dataset.id);
-  if (action.dataset.action === 'edit') { if (elements.searchModal.open) elements.searchModal.close(); openContactModal(contact); }
-  if (action.dataset.action === 'delete') deleteContact(action.dataset.id);
+
+searchInput.addEventListener('input', function () {
+  store.search = searchInput.value;
+  renderSearch();
 });
+
+document.addEventListener('click', function (event) {
+  const closeButton = event.target.closest('[data-close]');
+  const actionButton = event.target.closest('[data-action]');
+
+  if (closeButton) {
+    document.querySelector('#' + closeButton.dataset.close).close();
+  }
+
+  if (!actionButton) {
+    return;
+  }
+
+  const contact = store.contacts.find(function (item) {
+    return item.id === actionButton.dataset.id;
+  });
+
+  if (actionButton.dataset.action === 'edit') {
+    searchModal.close();
+    openForm(contact);
+  }
+
+  if (actionButton.dataset.action === 'delete') {
+    deleteContact(actionButton.dataset.id);
+  }
+});
+
 render();
