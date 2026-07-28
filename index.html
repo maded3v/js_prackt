@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Список контактов" />
+    <title>Список контактов</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <h1>Список контактов</h1>
+        <div class="header-actions">
+          <button class="button button-ghost" id="openSearchButton" type="button">Поиск</button>
+          <button class="button button-danger" id="clearAllButton" type="button">Удалить все</button>
+          <button class="button button-primary" id="openAddButton" type="button">+ Добавить контакт</button>
+        </div>
+      </header>
+
+      <section class="directory" aria-label="Список контактов">
+        <div class="directory-meta">
+          <p id="contactTotal" aria-live="polite"></p>
+          <div id="alphabet" class="alphabet" aria-label="Фильтр по первой букве"></div>
+        </div>
+        <div id="contactList" class="contact-list"></div>
+      </section>
+    </main>
+
+    <dialog class="modal" id="contactModal" aria-labelledby="contactModalTitle">
+      <form class="modal-card" id="contactForm" novalidate>
+        <div class="modal-heading">
+          <div>
+            <p class="eyebrow" id="formMode">Новый контакт</p>
+            <h2 id="contactModalTitle">Добавить контакт</h2>
+          </div>
+          <button class="icon-button" type="button" data-close="contactModal" aria-label="Закрыть">×</button>
+        </div>
+        <input id="contactId" type="hidden" />
+        <label>Имя
+          <input id="nameInput" name="name" type="text" placeholder="Иван Иванов" autocomplete="name" />
+          <span class="field-error" id="nameError"></span>
+        </label>
+        <label>Должность
+          <input id="positionInput" name="position" type="text" placeholder="Frontend-разработчик" />
+          <span class="field-error" id="positionError"></span>
+        </label>
+        <label>Телефон
+          <input id="phoneInput" name="phone" type="tel" placeholder="+7 (999) 123-45-67" autocomplete="tel" />
+          <span class="field-error" id="phoneError"></span>
+        </label>
+        <div class="modal-actions">
+          <button class="button button-ghost" type="button" data-close="contactModal">Отмена</button>
+          <button class="button button-primary" type="submit">Сохранить</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="modal" id="searchModal" aria-labelledby="searchModalTitle">
+      <section class="modal-card search-card">
+        <div class="modal-heading">
+          <div>
+            <p class="eyebrow">Поиск</p>
+            <h2 id="searchModalTitle">Найти контакт</h2>
+          </div>
+          <button class="icon-button" type="button" data-close="searchModal" aria-label="Закрыть">×</button>
+        </div>
+        <label class="search-field" for="searchInput">Введите имя, должность или телефон
+          <input id="searchInput" type="search" placeholder="Начните вводить..." autocomplete="off" />
+        </label>
+        <div id="searchResults" class="search-results" aria-live="polite"></div>
+      </section>
+    </dialog>
+
+    <template id="emptyStateTemplate">
+      <div class="empty-state"><h2>Список контактов пуст</h2><p>Нажмите «Добавить контакт», чтобы создать первую запись.</p></div>
+    </template>
+    <script src="script.js"></script>
+  </body>
+</html>
